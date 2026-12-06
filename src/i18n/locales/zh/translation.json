@@ -600,6 +600,14 @@
         "title": "长音频分段",
         "description": "在转录前按停顿处将长录音分段，通常可以提升转录效果。转录文件与较长的重新转录始终会分段。"
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "将自动模式限制为我的语言",
         "description": "自动模式会借助一个小型语言检测器，只从你的首选语言中选择。如果自动模式总是选中你不说的语言，请打开此项",

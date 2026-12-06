@@ -561,6 +561,14 @@ pub struct AppSettings {
     /// decides whether silence is dropped from recordings.
     #[serde(default = "default_long_form_chunking")]
     pub long_form_chunking: bool,
+    /// Band-limit the recording, bring the speech to a steady level and
+    /// soft-limit it before transcribing. The saved recording stays raw.
+    #[serde(default = "default_voice_boost")]
+    pub voice_boost: bool,
+    /// Spectral-gate the noise between words before transcribing. Off by
+    /// default: a denoiser can cost a model accuracy it would otherwise have.
+    #[serde(default)]
+    pub noise_reduction: bool,
     #[serde(default)]
     pub language_detection: LanguageDetectionMode,
     /// Seconds of speech the language detector hears (debug). Read through
@@ -640,6 +648,10 @@ fn default_vad_enabled() -> bool {
 }
 
 fn default_long_form_chunking() -> bool {
+    true
+}
+
+fn default_voice_boost() -> bool {
     true
 }
 
@@ -1073,6 +1085,8 @@ pub fn get_default_settings() -> AppSettings {
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),
         long_form_chunking: default_long_form_chunking(),
+        voice_boost: default_voice_boost(),
+        noise_reduction: false,
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
@@ -1679,6 +1693,11 @@ mod tests {
             settings.long_form_chunking,
             "chunking is on for settings saved before it existed"
         );
+        assert!(
+            settings.voice_boost,
+            "voice boost is on for settings saved before it existed"
+        );
+        assert!(!settings.noise_reduction);
 
         // The 0.1 integer device index is cleared once for transcribe.cpp 0.2.
         // Without an exact device, the retired generic GPU choice becomes Auto.

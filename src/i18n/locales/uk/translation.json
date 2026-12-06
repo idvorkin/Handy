@@ -600,6 +600,14 @@
         "title": "Поділ довгого аудіо",
         "description": "Розділяє довгі записи за паузами перед розпізнаванням, що зазвичай покращує якість розпізнавання. Розшифровувані файли та довгі повторні розшифрування завжди розділяються."
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "Обмежити «Авто» моїми мовами",
         "description": "«Авто» обирає лише з ваших бажаних мов за допомогою невеликого визначника мови. Увімкніть, якщо «Авто» постійно обирає мову, якою ви не говорите",

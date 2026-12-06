@@ -190,6 +190,9 @@ const settingUpdaters: {
   vad_enabled: (value) => commands.changeVadEnabledSetting(value as boolean),
   long_form_chunking: (value) =>
     commands.changeLongFormChunkingSetting(value as boolean),
+  voice_boost: (value) => commands.changeVoiceBoostSetting(value as boolean),
+  noise_reduction: (value) =>
+    commands.changeNoiseReductionSetting(value as boolean),
   vad_backend: async (value) => {
     const result = await commands.changeVadBackendSetting(value as VadBackend);
     if (result.status === "error") {

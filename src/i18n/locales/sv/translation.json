@@ -600,6 +600,14 @@
         "title": "Dela upp långt ljud",
         "description": "Delar upp långa inspelningar vid pauser före transkribering, vilket oftast förbättrar transkriberingen. Transkriberade filer och långa omtranskriberingar delas alltid upp."
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "Begränsa Automatiskt till mina språk",
         "description": "Automatiskt väljer bara bland dina föredragna språk med hjälp av en liten språkidentifiering. Slå på det om Automatiskt fortsätter att välja ett språk du inte talar",

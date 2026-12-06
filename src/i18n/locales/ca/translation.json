@@ -600,6 +600,14 @@
         "title": "Divisió d'àudio llarg",
         "description": "Divideix els enregistraments llargs a les pauses abans de transcriure'ls, cosa que normalment millora el rendiment de la transcripció. Els fitxers transcrits i les retranscripcions llargues sempre es divideixen."
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "Limita Automàtica als meus idiomes",
         "description": "Automàtica només tria entre els teus idiomes preferits, amb un petit detector d'idioma. Activa-ho si Automàtica tria sovint un idioma que no parles",

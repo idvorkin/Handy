@@ -600,6 +600,14 @@
         "title": "División de audio largo",
         "description": "Divide las grabaciones largas en las pausas antes de transcribirlas, lo que normalmente mejora el rendimiento de la transcripción. Los archivos transcritos y las re-transcripciones largas siempre se dividen."
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "Limitar Automático a mis idiomas",
         "description": "Automático solo elige entre tus idiomas preferidos, usando un pequeño detector de idioma. Actívalo si Automático sigue eligiendo un idioma que no hablas",

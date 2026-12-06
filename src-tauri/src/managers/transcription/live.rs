@@ -13,6 +13,7 @@ use super::{
     emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
     StreamFinalizeReply, StreamPerf, TranscriptionManager,
 };
+use crate::audio_toolkit::preprocess::{StreamingVoiceBoost, TARGET_DB};
 use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
 use crate::settings::{get_settings, AppSettings};
@@ -150,6 +151,9 @@ struct StreamSession<'a> {
     /// In auto mode the model's own LID is the best remaining evidence; the
     /// snapshot is only materialized when it can change the outcome.
     want_language: bool,
+    /// The voice boost, applied as audio arrives: a stream has no whole clip
+    /// to level, so it runs on a running estimate.
+    boost: Option<Box<StreamingVoiceBoost>>,
 }
 
 impl<'a> StreamSession<'a> {
@@ -212,11 +216,18 @@ impl<'a> StreamSession<'a> {
             stream,
             perf,
             want_language: matches!(output_language, OutputLanguageEvidence::Unknown),
+            boost: tm
+                .preprocess()
+                .voice_boost
+                .then(|| Box::new(StreamingVoiceBoost::new(TARGET_DB))),
         })
     }
 
-    fn feed(&mut self, pcm: Vec<f32>) {
+    fn feed(&mut self, mut pcm: Vec<f32>) {
         lock_perf(&self.perf).record_feed(pcm.len());
+        if let Some(boost) = &mut self.boost {
+            boost.process(&mut pcm);
+        }
         self.stream.feed(pcm);
     }
 

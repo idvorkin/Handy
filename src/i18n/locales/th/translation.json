@@ -600,6 +600,14 @@
         "title": "การแบ่งช่วงเสียงยาว",
         "description": "แบ่งการบันทึกเสียงที่ยาวออกตามช่วงหยุดพูดก่อนถอดเสียง ซึ่งมักช่วยให้ถอดเสียงได้ดีขึ้น การถอดเสียงจากไฟล์และการนำไฟล์เสียงที่ยาวมาถอดเสียงซ้ำจะถูกแบ่งเสมอ"
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "จำกัด \"อัตโนมัติ\" เฉพาะภาษาของฉัน",
         "description": "\"อัตโนมัติ\" จะเลือกจากภาษาที่คุณตั้งไว้เท่านั้น โดยใช้ตัวตรวจหาภาษาขนาดเล็ก เปิดใช้งานหากโหมดอัตโนมัติมักเลือกภาษาที่คุณไม่ได้พูด",

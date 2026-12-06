@@ -600,6 +600,14 @@
         "title": "Разделяне на дълго аудио",
         "description": "Разделя дългите записи на паузите преди транскрибиране, което обикновено подобрява качеството на транскрипцията. Транскрибираните файлове и дългите повторни транскрипции винаги се разделят."
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "Ограничи „Автоматично“ до моите езици",
         "description": "„Автоматично“ избира само от предпочитаните ви езици с помощта на малък детектор на език. Включете това, ако „Автоматично“ постоянно избира език, на който не говорите",

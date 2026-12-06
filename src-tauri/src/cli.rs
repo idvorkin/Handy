@@ -61,6 +61,16 @@ pub struct CliArgs {
     #[arg(long, value_name = "N")]
     pub repeat: Option<usize>,
 
+    /// Override the Voice Boost setting for this run only (true/false). Not
+    /// persisted. Lets --transcribe-file compare a clip with and without it.
+    #[arg(long, value_name = "BOOL")]
+    pub voice_boost: Option<bool>,
+
+    /// Override the Noise Reduction setting for this run only (true/false).
+    /// Not persisted.
+    #[arg(long, value_name = "BOOL")]
+    pub noise_reduction: Option<bool>,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,

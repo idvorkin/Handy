@@ -1,4 +1,5 @@
 use crate::audio_toolkit::chunking;
+use crate::audio_toolkit::preprocess::Preprocess;
 use crate::audio_toolkit::{
     apply_custom_words, detect_output_language, normalize_transcription_output,
     remove_filler_words, OutputLanguageEvidence,
@@ -986,8 +987,26 @@ impl TranscriptionManager {
     /// batch run of the whole recording when there is no live result.
     pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
         let started = Instant::now();
-        let live = self.finalize_live(samples.len())?;
+        // Noise reduction needs the whole clip (its noise profile is the
+        // clip's quietest frames), so a live stream can't apply it: with it
+        // on, the stream is dropped and the recording runs in batch, where
+        // every pass applies. The preview stays as the stream showed it.
+        let live = if self.is_streaming() && self.preprocess().noise_reduction {
+            info!(
+                "Noise reduction is on: transcribing the recording in batch, not from the stream"
+            );
+            self.cancel_stream();
+            None
+        } else {
+            self.finalize_live(samples.len())?
+        };
         self.complete(started, samples, live)
+    }
+
+    /// The passes run on audio before the model hears it.
+    pub(crate) fn preprocess(&self) -> Preprocess {
+        let settings = get_settings(&self.app_handle);
+        Preprocess::resolve(settings.voice_boost, settings.noise_reduction)
     }
 
     /// The final text of one transcription, from its live result or else a
@@ -1216,6 +1235,23 @@ impl TranscriptionManager {
         active_model: &str,
     ) -> Result<Transcript, EngineError> {
         self.touch_activity();
+        // Every batch run (a whole clip, or one long-form chunk, live or not)
+        // is preprocessed here, so each is levelled from its own audio. The
+        // caller's samples, and the saved recording, stay raw.
+        let preprocess = self.preprocess();
+        let pcm = if preprocess.is_noop() {
+            pcm
+        } else {
+            let started = Instant::now();
+            let processed = preprocess.apply(pcm);
+            debug!(
+                "Preprocessed {:.1}s of audio ({:?}) in {:?}",
+                processed.len() as f64 / 16_000.0,
+                preprocess,
+                started.elapsed()
+            );
+            processed
+        };
         self.engine
             .transcribe_since(mark, pcm, run_options.clone())
             .inspect_err(|e| {

@@ -573,6 +573,19 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
 
     let tm = app.state::<Arc<TranscriptionManager>>();
 
+    // --voice-boost / --noise-reduction override the settings for this run
+    // only, so one clip can be compared with and without each pass.
+    if args.voice_boost.is_some() || args.noise_reduction.is_some() {
+        let settings = get_settings(app);
+        crate::audio_toolkit::preprocess::Preprocess::set_override(
+            crate::audio_toolkit::preprocess::Preprocess {
+                voice_boost: args.voice_boost.unwrap_or(settings.voice_boost),
+                noise_reduction: args.noise_reduction.unwrap_or(settings.noise_reduction),
+            },
+        );
+    }
+    let preprocess = tm.preprocess();
+
     let model_id = args
         .model
         .clone()
@@ -642,6 +655,8 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
                 "transcribe_ms": times_ms,
                 "best_ms": best_ms,
                 "rtf": rtf,
+                "voice_boost": preprocess.voice_boost,
+                "noise_reduction": preprocess.noise_reduction,
                 "text": text,
             })
         );
@@ -740,6 +755,8 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_lazy_stream_close_setting,
             shortcut::change_vad_enabled_setting,
             shortcut::change_long_form_chunking_setting,
+            shortcut::change_voice_boost_setting,
+            shortcut::change_noise_reduction_setting,
             shortcut::change_vad_backend_setting,
             shortcut::change_filler_word_removal_enabled_setting,
             shortcut::change_chinese_script_setting,

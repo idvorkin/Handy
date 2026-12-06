@@ -600,6 +600,14 @@
         "title": "लामो अडियो विभाजन",
         "description": "ट्रान्सक्राइब गर्नुअघि लामो रेकर्डिङलाई विरामहरूमा विभाजन गर्छ, जसले सामान्यतया ट्रान्सक्रिप्सन सुधार गर्छ। ट्रान्सक्राइब गरिएका फाइलहरू र लामो पुनः ट्रान्सक्रिप्सनहरू सधैं विभाजन गरिन्छन्।"
       },
+      "voiceBoost": {
+        "title": "Voice Boost",
+        "description": "Cuts rumble and hiss outside the voice band and brings quiet speech up to a steady level before transcribing. Saved recordings are not changed."
+      },
+      "noiseReduction": {
+        "title": "Noise Reduction",
+        "description": "Turns down steady background noise between words before transcribing. It can cost some models accuracy, so it is off by default. With a live-streaming model, the final text then comes from a pass over the whole recording."
+      },
       "languageDetection": {
         "title": "स्वतःलाई मेरा भाषाहरूमा सीमित गर्नुहोस्",
         "description": "स्वतःले सानो भाषा पहिचानकर्ता प्रयोग गरेर तपाईंका रुचाइएका भाषाहरूबाट मात्र छान्छ। स्वतःले तपाईंले नबोल्ने भाषा छानिरहेमा यो खोल्नुहोस्",
