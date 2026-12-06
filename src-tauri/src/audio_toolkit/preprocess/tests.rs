@@ -247,22 +247,72 @@ fn high_pass_removes_50_hz_hum() {
     assert!(after > 18.0, "hum only {after} dB under the tone");
 }
 
+/// Speech-like audio: harmonics of 180 Hz switched on and off at a syllable
+/// rate (125 ms on, 125 ms off), at `amplitude`, over a room at `room`.
+fn syllables(count: usize, amplitude: f32, room: f32) -> Vec<f32> {
+    let mut x = noise(count, room, 11);
+    for k in 1..=5 {
+        let h = sine(180.0 * k as f32, amplitude / k as f32, count);
+        for i in 0..count {
+            if (i / (R / 8)).is_multiple_of(2) {
+                x[i] += h[i];
+            }
+        }
+    }
+    x
+}
+
+fn stream(x: &[f32], piece: usize) -> Vec<f32> {
+    let mut s = StreamingVoiceBoost::new(TARGET_DB);
+    let mut y = x.to_vec();
+    for chunk in y.chunks_mut(piece) {
+        s.process(chunk);
+    }
+    y
+}
+
+fn voiced_db(y: &[f32], from: usize) -> f32 {
+    let v: Vec<f32> = (from..y.len())
+        .filter(|i| (i / (R / 8)).is_multiple_of(2) && i % (R / 8) > R / 50)
+        .map(|i| y[i])
+        .collect();
+    db_rms(&v)
+}
+
 #[test]
 fn streaming_boost_reaches_target_and_keeps_silence() {
-    let x = sine(300.0, 0.003, 2 * R);
-    let mut s = StreamingVoiceBoost::new(TARGET_DB);
-    let mut y = x.clone();
-    for piece in y.chunks_mut(512) {
-        s.process(piece);
-    }
-    assert!((db_rms(&y[R..]) - TARGET_DB).abs() < 1.5);
-    // After a quarter second the running estimate has settled.
-    assert!((db_rms(&y[R / 4..R / 2]) - TARGET_DB).abs() < 1.5);
+    let y = stream(&syllables(3 * R, 0.01, 0.0005), 512);
+    let level = voiced_db(&y, R);
+    assert!((level - TARGET_DB).abs() < 2.0, "voiced at {level}");
+    assert!(peak(&y) <= 1.0);
 
-    let mut s = StreamingVoiceBoost::new(TARGET_DB);
-    let mut zeros = vec![0.0f32; R];
-    s.process(&mut zeros);
+    let zeros = stream(&vec![0.0f32; R], 512);
     assert!(zeros.iter().all(|&v| v == 0.0));
+}
+
+// VAD hands the stream up to 450 ms of the room before each word. The room
+// must go out as it came in, not lifted toward speech level.
+#[test]
+fn streaming_boost_leaves_the_pre_roll_alone() {
+    let preroll = R * 45 / 100;
+    let mut x = noise(preroll, 0.003, 4); // a -55 dBFS room
+    x.extend(syllables(2 * R, 0.01, 0.003));
+    let y = stream(&x, 512);
+    let filtered = voice_boost_band_only(&x[..preroll]);
+    assert!(
+        db_rms(&y[..preroll]) < db_rms(&filtered) + 1.0,
+        "pre-roll lifted from {} to {}",
+        db_rms(&filtered),
+        db_rms(&y[..preroll])
+    );
+    let level = voiced_db(&y[preroll..], R);
+    assert!((level - TARGET_DB).abs() < 2.5, "voiced at {level}");
+}
+
+/// Only the band limit, for comparing levels before any gain.
+fn voice_boost_band_only(x: &[f32]) -> Vec<f32> {
+    let mut band = VoiceBand::new();
+    x.iter().map(|&v| band.process(v)).collect()
 }
 
 // Brief speech in a long stream of hiss: the running estimate levels the

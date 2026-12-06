@@ -206,9 +206,15 @@ impl<'a> StreamSession<'a> {
         };
 
         tm.stream_active.store(true, Ordering::Release);
+        let boost = tm
+            .preprocess()
+            .voice_boost
+            .then(|| Box::new(StreamingVoiceBoost::new(TARGET_DB)));
         info!(
-            "Live streaming transcription started (model '{}', backend '{}')",
-            model_id, info.backend
+            "Live streaming transcription started (model '{}', backend '{}', voice boost {})",
+            model_id,
+            info.backend,
+            if boost.is_some() { "on" } else { "off" }
         );
         Some(Self {
             tm,
@@ -216,10 +222,7 @@ impl<'a> StreamSession<'a> {
             stream,
             perf,
             want_language: matches!(output_language, OutputLanguageEvidence::Unknown),
-            boost: tm
-                .preprocess()
-                .voice_boost
-                .then(|| Box::new(StreamingVoiceBoost::new(TARGET_DB))),
+            boost,
         })
     }
 

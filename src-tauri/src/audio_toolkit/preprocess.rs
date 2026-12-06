@@ -37,8 +37,14 @@ const LEVEL_FRAME: usize = (WHISPER_SAMPLE_RATE / 50) as usize;
 const SILENCE_RMS: f32 = 1e-6;
 /// Speech is at least this much (6 dB) over the floor.
 const SPEECH_OVER_FLOOR: f32 = 2.0;
-/// How fast the streaming boost's gain follows its estimate (30 ms).
-const GAIN_TIME_CONSTANT_S: f32 = 0.03;
+/// How fast the streaming boost's gain follows its estimate: up slowly, so a
+/// wrong early estimate can't slam the first syllable into the limiter, and
+/// down fast, so a loud word isn't overdriven.
+const GAIN_RISE_S: f32 = 0.1;
+const GAIN_FALL_S: f32 = 0.01;
+/// The streaming boost stays at unity until this many frames (100 ms) pass
+/// the speech rule: one transient is not a voice.
+const STREAM_MIN_SPEECH_FRAMES: usize = 5;
 /// The denoiser's STFT frame (32 ms at 16 kHz), hop a quarter of it.
 pub const DENOISE_FRAME: usize = 512;
 /// Bins under the noise threshold are turned down by this much (0.9 = -20 dB).
@@ -179,9 +185,15 @@ fn rms(x: &[f32]) -> f32 {
 /// frames at least 6 dB over the floor (the 20th-percentile frame), levelled
 /// by their median: a fixed percentile of all frames lands on the background
 /// when only a second of a 20-second clip is speech, and drives that speech
-/// hard into the limiter. With no frame over the floor (a sustained sound),
-/// the 90th-percentile frame stands in. `None` when there is nothing to level.
-fn speech_gain(loudness: &mut [f32], target_db: f32) -> Option<f32> {
+/// hard into the limiter.
+///
+/// With no frame over the floor (a sustained sound), a whole clip
+/// (`min_speech: None`) is levelled by its 90th-percentile frame, as in Audio
+/// Debugger. A stream (`Some(n)`) instead waits for `n` speech frames: what
+/// it has heard so far may be only the room (VAD hands over up to 450 ms of
+/// pre-roll before each word), and that must not be lifted to speech level.
+/// `None` when there is nothing to level yet.
+fn speech_gain(loudness: &mut [f32], target_db: f32, min_speech: Option<usize>) -> Option<f32> {
     if loudness.is_empty() {
         return None;
     }
@@ -193,10 +205,10 @@ fn speech_gain(loudness: &mut [f32], target_db: f32) -> Option<f32> {
         .copied()
         .filter(|&l| l >= floor * SPEECH_OVER_FLOOR)
         .collect();
-    let loud = if speech.is_empty() {
-        loudness[(frames - 1).min((frames as f32 * 0.9) as usize)]
-    } else {
-        speech[speech.len() / 2]
+    let loud = match min_speech {
+        Some(n) if speech.len() < n.max(1) => return None,
+        None if speech.is_empty() => loudness[(frames - 1).min((frames as f32 * 0.9) as usize)],
+        _ => speech[speech.len() / 2],
     };
     if loud <= 0.0 {
         return None;
@@ -224,7 +236,7 @@ pub fn voice_boost(x: &[f32], target_db: f32) -> Vec<f32> {
         .map(|frame| rms(frame))
         .filter(|&l| l > SILENCE_RMS)
         .collect();
-    match speech_gain(&mut loudness, target_db) {
+    match speech_gain(&mut loudness, target_db, None) {
         Some(gain) => y.into_iter().map(|v| soft_limit(v, gain)).collect(),
         None => y,
     }
@@ -233,10 +245,11 @@ pub fn voice_boost(x: &[f32], target_db: f32) -> Vec<f32> {
 /// The voice boost for audio that arrives in pieces and is decoded as it
 /// arrives (a streaming model), so there is no whole clip to measure. The
 /// filters are the same and carry their state across pieces. The gain comes
-/// from every 20 ms frame heard so far, by the same speech rule, and follows
-/// that estimate with a 30 ms time constant so it doesn't step. It starts at
-/// unity: the first frame of a recording goes out unboosted, the next ones
-/// already near the target.
+/// from every 20 ms frame heard so far, by the same speech rule, but with no
+/// fallback for audio with no speech in it: it stays at unity until 100 ms of
+/// frames stand 6 dB over the floor, so the room heard before the first word
+/// is never boosted. It then rises toward the estimate with a 100 ms time
+/// constant and falls with a 10 ms one.
 pub struct StreamingVoiceBoost {
     band: VoiceBand,
     target_db: f32,
@@ -245,7 +258,8 @@ pub struct StreamingVoiceBoost {
     loudness: Vec<f32>,
     target_gain: f32,
     gain: f32,
-    smoothing: f32,
+    rise: f32,
+    fall: f32,
 }
 
 impl StreamingVoiceBoost {
@@ -258,7 +272,8 @@ impl StreamingVoiceBoost {
             loudness: Vec::new(),
             target_gain: 1.0,
             gain: 1.0,
-            smoothing: 1.0 - (-1.0 / (GAIN_TIME_CONSTANT_S * RATE)).exp(),
+            rise: 1.0 - (-1.0 / (GAIN_RISE_S * RATE)).exp(),
+            fall: 1.0 - (-1.0 / (GAIN_FALL_S * RATE)).exp(),
         }
     }
 
@@ -273,14 +288,21 @@ impl StreamingVoiceBoost {
                 if level > SILENCE_RMS {
                     self.loudness.push(level);
                     let mut sorted = self.loudness.clone();
-                    if let Some(gain) = speech_gain(&mut sorted, self.target_db) {
+                    if let Some(gain) =
+                        speech_gain(&mut sorted, self.target_db, Some(STREAM_MIN_SPEECH_FRAMES))
+                    {
                         self.target_gain = gain;
                     }
                 }
                 self.frame_sum_sq = 0.0;
                 self.frame_len = 0;
             }
-            self.gain += (self.target_gain - self.gain) * self.smoothing;
+            let rate = if self.target_gain > self.gain {
+                self.rise
+            } else {
+                self.fall
+            };
+            self.gain += (self.target_gain - self.gain) * rate;
             *sample = soft_limit(y, self.gain);
         }
     }
