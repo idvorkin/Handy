@@ -585,6 +585,25 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
         );
     }
     let preprocess = tm.preprocess();
+    let mut custom_word_count = get_settings(app).custom_words.len();
+    if let Some(path) = &args.custom_words {
+        match std::fs::read_to_string(path) {
+            Ok(text) => {
+                let words: Vec<String> = text
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                    .map(String::from)
+                    .collect();
+                custom_word_count = words.len();
+                crate::managers::transcription::set_custom_words_override(words);
+            }
+            Err(e) => {
+                eprintln!("error: cannot read {}: {}", path.display(), e);
+                return 2;
+            }
+        }
+    }
 
     let model_id = args
         .model
@@ -657,6 +676,7 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
                 "rtf": rtf,
                 "voice_boost": preprocess.voice_boost,
                 "noise_reduction": preprocess.noise_reduction,
+                "custom_words": custom_word_count,
                 "text": text,
             })
         );

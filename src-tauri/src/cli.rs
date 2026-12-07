@@ -71,6 +71,11 @@ pub struct CliArgs {
     #[arg(long, value_name = "BOOL")]
     pub noise_reduction: Option<bool>,
 
+    /// Use the custom words in this file (one word or phrase per line) for
+    /// this run only, in place of the settings'. Not persisted.
+    #[arg(long, value_name = "FILE")]
+    pub custom_words: Option<std::path::PathBuf>,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,

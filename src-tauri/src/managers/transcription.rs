@@ -1414,7 +1414,7 @@ fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecisi
         task: run_plan.task,
         language: run_plan.language,
         target_language: run_plan.target_language,
-        vocabulary: vocabulary_for_model(info.supports_vocabulary, &settings.custom_words),
+        vocabulary: vocabulary_for_model(info.supports_vocabulary, custom_words(&settings)),
         ..Default::default()
     };
 
@@ -1650,6 +1650,23 @@ fn with_model_detected_language(
 /// Custom words for transcribe-cpp's `vocabulary` slot, in priority order.
 /// Empty for models without Feature::Vocabulary, which would warn on every run
 /// and rely on fuzzy correction instead.
+/// Custom words set for this run from the command line (`--custom-words`),
+/// in place of the settings'. Runtime only: never written to the settings.
+static CUSTOM_WORDS_OVERRIDE: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// Overrides the custom words for this process. Only the first call counts.
+pub fn set_custom_words_override(words: Vec<String>) {
+    let _ = CUSTOM_WORDS_OVERRIDE.set(words);
+}
+
+/// The custom words in effect: the command line's, else the settings'.
+fn custom_words(settings: &AppSettings) -> &[String] {
+    CUSTOM_WORDS_OVERRIDE
+        .get()
+        .map(Vec::as_slice)
+        .unwrap_or(&settings.custom_words)
+}
+
 fn vocabulary_for_model(supports_vocabulary: bool, custom_words: &[String]) -> Vec<String> {
     if supports_vocabulary {
         custom_words.to_vec()
@@ -1757,12 +1774,9 @@ fn post_process_transcription_text(
             None => raw,
         };
 
-        let corrected = if !settings.custom_words.is_empty() && !custom_words_already_prompted {
-            apply_custom_words(
-                &raw,
-                &settings.custom_words,
-                settings.word_correction_threshold,
-            )
+        let words = custom_words(settings);
+        let corrected = if !words.is_empty() && !custom_words_already_prompted {
+            apply_custom_words(&raw, words, settings.word_correction_threshold)
         } else {
             raw
         };
